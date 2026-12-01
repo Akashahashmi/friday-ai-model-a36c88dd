@@ -13,3 +13,12 @@
 - [ ] Connect a real web-search service. Blocked: Firecrawl connection was declined.
 - [ ] Add selective live search and clickable sources without replacing the current model or voice. Blocked: search connection required.
 - [ ] Test recent AI developments, current software versions, and ordinary conversation with genuine results. Blocked: live search is not connected or implemented.
+
+# Live weather, news, and web search
+
+- [x] Inspect the uploaded requirements, local routes, chat provider, voice hooks, and available backend source.
+- [ ] Add Open-Meteo weather lookup with explicit location permission and city search.
+- [ ] Add secure Tavily search and GNews news retrieval with bounded, validated results.
+- [ ] Route live-data requests through the existing chat, history, and speech flow with clickable sources.
+- [ ] Test parser, provider success/error paths, existing reminders/actions, and desktop/mobile preview.
+- [ ] Configure GNews credentials if provided; report provider terms and any remaining setup requirement.
