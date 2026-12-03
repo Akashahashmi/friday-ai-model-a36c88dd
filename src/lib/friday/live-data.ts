@@ -211,9 +211,9 @@ function arrayStringAt(value: unknown, key: string, index: number): string | nul
 
 export function normalizeWeatherResponse(value: unknown, place: string, daysRequested: 1 | 2 | 5): WeatherReport | null {
   if (!isRecord(value)) return null;
-  const current = value.current;
-  const hourly = value.hourly;
-  const daily = value.daily;
+  const current = value["current"];
+  const hourly = value["hourly"];
+  const daily = value["daily"];
   const timezone = stringAt(value, "timezone");
   const observedAt = stringAt(current, "time");
   const temperatureC = numberAt(current, "temperature_2m");
@@ -301,35 +301,36 @@ function safePublisher(value: unknown, url: string): string {
 }
 
 export function normalizeSearchResults(value: unknown): SearchSource[] | null {
-  if (!isRecord(value) || !Array.isArray(value.results)) return null;
-  return value.results.slice(0, 5).flatMap((raw) => {
+  if (!isRecord(value) || !Array.isArray(value["results"])) return null;
+  return value["results"].slice(0, 5).flatMap((raw) => {
     if (!isRecord(raw)) return [];
-    const title = safeTitle(raw.title);
-    const url = safeHttpsUrl(raw.url);
+    const title = safeTitle(raw["title"]);
+    const url = safeHttpsUrl(raw["url"]);
     if (!title || !url) return [];
     return [{
       title,
       url,
-      summary: safeSummary(raw.content),
-      publishedAt: safePublishedDate(raw.published_date ?? raw.publishedAt),
-      publisher: safePublisher(raw.source, url),
+      summary: safeSummary(raw["content"]),
+      publishedAt: safePublishedDate(raw["published_date"] ?? raw["publishedAt"]),
+      publisher: safePublisher(raw["source"], url),
     }];
   });
 }
 
 export function normalizeNewsArticles(value: unknown): SearchSource[] | null {
-  if (!isRecord(value) || !Array.isArray(value.articles)) return null;
-  return value.articles.slice(0, 5).flatMap((raw) => {
+  if (!isRecord(value) || !Array.isArray(value["articles"])) return null;
+  return value["articles"].slice(0, 5).flatMap((raw) => {
     if (!isRecord(raw)) return [];
-    const title = safeTitle(raw.title);
-    const url = safeHttpsUrl(raw.url);
+    const title = safeTitle(raw["title"]);
+    const url = safeHttpsUrl(raw["url"]);
     if (!title || !url) return [];
-    const source = isRecord(raw.source) ? raw.source.name : null;
+    const sourceValue = raw["source"];
+    const source = isRecord(sourceValue) ? sourceValue["name"] : null;
     return [{
       title,
       url,
-      summary: safeSummary(raw.description ?? raw.content),
-      publishedAt: safePublishedDate(raw.publishedAt),
+      summary: safeSummary(raw["description"] ?? raw["content"]),
+      publishedAt: safePublishedDate(raw["publishedAt"]),
       publisher: safePublisher(source, url),
     }];
   });
