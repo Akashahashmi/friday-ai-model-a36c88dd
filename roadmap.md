@@ -17,8 +17,7 @@
 # Live weather, news, and web search
 
 - [x] Inspect the uploaded requirements, local routes, chat provider, voice hooks, and available backend source.
-- [ ] Add Open-Meteo weather lookup with explicit location permission and city search.
-- [ ] Add secure Tavily search and GNews news retrieval with bounded, validated results.
-- [ ] Route live-data requests through the existing chat, history, and speech flow with clickable sources.
-- [ ] Test parser, provider success/error paths, existing reminders/actions, and desktop/mobile preview.
-- [ ] Configure GNews credentials if provided; report provider terms and any remaining setup requirement.
+- [ ] Connect Open-Meteo current conditions and today's forecast, using browser location only after a weather request and city follow-up when unavailable.
+- [ ] Add genuine general, India, and technology headlines through a free RSS source, including publisher, available publication time, and article link.
+- [ ] Deliver weather and news replies through the existing chat and Gnani voice flow without changing reminders or clock behavior.
+- [ ] Test live weather/news, provider failures, and ordinary conversation; report anything that needs manual device testing.

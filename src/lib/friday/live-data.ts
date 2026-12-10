@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const citySchema = z
+export const weatherCitySchema = z
   .string()
   .trim()
   .min(2)
@@ -8,7 +8,7 @@ const citySchema = z
   .regex(/^[\p{L}\p{N}\s,.'’\-]+$/u);
 
 const weatherLocationSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("city"), city: citySchema }),
+  z.object({ mode: z.literal("city"), city: weatherCitySchema }),
   z.object({
     mode: z.literal("coordinates"),
     latitude: z.number().finite().min(-90).max(90),
@@ -336,6 +336,53 @@ export function normalizeNewsArticles(value: unknown): SearchSource[] | null {
   });
 }
 
+function decodeXmlText(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#x([\da-f]+);/gi, (_, digits: string) => {
+      const codePoint = Number.parseInt(digits, 16);
+      return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : "";
+    })
+    .replace(/&#(\d+);/g, (_, digits: string) => {
+      const codePoint = Number.parseInt(digits, 10);
+      return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : "";
+    })
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function xmlTagValue(item: string, tag: string): string | null {
+  const match = item.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}\\s*>`, "i"));
+  return match?.[1] ? decodeXmlText(match[1]) : null;
+}
+
+export function parseGoogleNewsRss(xml: string): SearchSource[] {
+  return (xml.match(/<item\b[^>]*>[\s\S]*?<\/item\s*>/gi) ?? [])
+    .slice(0, 5)
+    .flatMap((item) => {
+      const title = safeTitle(xmlTagValue(item, "title"));
+      const rawUrl = xmlTagValue(item, "link");
+      const url = safeHttpsUrl(rawUrl);
+      if (!title || !url) return [];
+      const publisher = xmlTagValue(item, "source");
+      const published = xmlTagValue(item, "pubDate");
+      const description = xmlTagValue(item, "description");
+      return [{
+        title,
+        url,
+        summary: safeSummary(description),
+        publishedAt: safePublishedDate(published),
+        publisher: safePublisher(publisher, url),
+      }];
+    });
+}
+
 function formatNumber(value: number | null, digits = 0): string | null {
   return value === null || !Number.isFinite(value) ? null : value.toFixed(digits).replace(/\.0$/, "");
 }
@@ -379,6 +426,32 @@ export function formatWeatherReply(weather: WeatherReport): string {
     dayLines.length ? `Forecast (${weather.timezone}):\n${dayLines.join("\n")}` : null,
     `Observed ${weather.observedAt} in ${weather.timezone}. Source: [Open-Meteo](https://open-meteo.com/).`,
   ].filter((part): part is string => part !== null).join("\n\n");
+}
+
+export function formatNewsReply(
+  articles: SearchSource[],
+  category?: NewsCategory,
+  fetchedAt?: string,
+): string {
+  const categoryLabel = category === "nation"
+    ? "India"
+    : category === "technology"
+      ? "technology"
+      : category && category !== "general"
+        ? category
+        : "general";
+  if (articles.length === 0) return `I couldn't find any current ${categoryLabel} headlines in the Google News feed.`;
+
+  const fetched = fetchedAt && Number.isFinite(Date.parse(fetchedAt))
+    ? ` Updated ${new Date(fetchedAt).toLocaleString()}.`
+    : "";
+  const lines = articles.slice(0, 5).map((article) => {
+    const published = article.publishedAt
+      ? ` — ${new Date(article.publishedAt).toLocaleString()}`
+      : "";
+    return `- [${article.title}](${article.url}) — ${article.publisher}${published}`;
+  });
+  return `Latest ${categoryLabel} headlines from Google News.${fetched}\n\n${lines.join("\n")}`;
 }
 
 export function formatGroundingContext(sources: SearchSource[], query: string, kind: "search" | "news"): string {
