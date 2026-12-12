@@ -199,6 +199,25 @@ function arrayAt(value: unknown, key: string): unknown[] {
   return Array.isArray(candidate) ? candidate : [];
 }
 
+export type GeocodedPlace = {
+  name: string;
+  latitude: number;
+  longitude: number;
+};
+
+export function normalizeGeocodingResult(value: unknown): GeocodedPlace | null {
+  if (!isRecord(value) || !Array.isArray(value["results"])) return null;
+  const first = value["results"][0];
+  if (!isRecord(first)) return null;
+  const name = stringAt(first, "name");
+  const latitude = numberAt(first, "latitude");
+  const longitude = numberAt(first, "longitude");
+  if (!name || latitude === null || longitude === null) return null;
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  const country = stringAt(first, "country");
+  return { name: country ? `${name}, ${country}` : name, latitude, longitude };
+}
+
 function arrayNumberAt(value: unknown, key: string, index: number): number | null {
   const candidate = arrayAt(value, key)[index];
   return typeof candidate === "number" && Number.isFinite(candidate) ? candidate : null;
